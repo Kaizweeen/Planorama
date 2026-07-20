@@ -13,7 +13,7 @@ const STATUS_LABEL: Record<Status, string> = { all: "All", active: "Active", don
 type Scope = "all" | "personal" | number;
 
 export default function TasksPage() {
-  const { tasks, groups, addTask, toggleTask, deleteTask } = useApp();
+  const { tasks, groups, addTask, toggleTask, deleteTask, toast } = useApp();
   const [status, setStatus] = useState<Status>("all");
   const [scope, setScope] = useState<Scope>("all");
   const [name, setName] = useState("");
@@ -35,6 +35,8 @@ export default function TasksPage() {
     try {
       await addTask(name, due || null, groupId);
       setName(""); setDue("");
+    } catch (e) {
+      toast((e as Error).message || "Couldn't add task.");
     } finally { setBusy(false); }
   }
 

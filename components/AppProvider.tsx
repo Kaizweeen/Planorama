@@ -118,15 +118,23 @@ export default function AppProvider({
   }, [toast]);
 
   const toggleTask = useCallback(async (t: Task) => {
-    const u = decorate(await api<Task>(`/api/tasks/${t.id}`, "PATCH", { completed: !t.completed }));
-    setTasks((p) => p.map((x) => (x.id === t.id ? u : x)));
-    toast(u.completed ? "Task completed — nice work! ✓" : "Task reopened");
+    try {
+      const u = decorate(await api<Task>(`/api/tasks/${t.id}`, "PATCH", { completed: !t.completed }));
+      setTasks((p) => p.map((x) => (x.id === t.id ? u : x)));
+      toast(u.completed ? "Task completed — nice work! ✓" : "Task reopened");
+    } catch (e) {
+      toast((e as Error).message || "Couldn't update task.");
+    }
   }, [toast]);
 
   const deleteTask = useCallback(async (id: number) => {
-    await api(`/api/tasks/${id}`, "DELETE");
-    setTasks((p) => p.filter((t) => t.id !== id));
-    toast("Task deleted");
+    try {
+      await api(`/api/tasks/${id}`, "DELETE");
+      setTasks((p) => p.filter((t) => t.id !== id));
+      toast("Task deleted");
+    } catch (e) {
+      toast((e as Error).message || "Couldn't delete task.");
+    }
   }, [toast]);
 
   const createGroup = useCallback(async (name: string, description: string, dates: string[]) => {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthShell from "@/components/AuthShell";
-import { Icon } from "@/components/ui";
+import { Icon, GoogleIcon } from "@/components/ui";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,6 +15,7 @@ export default function RegisterPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +71,11 @@ export default function RegisterPage() {
         {error && <p className="field-err">{error}</p>}
         <button type="submit" className="btn btn-primary login-btn" disabled={loading}>{loading ? "Creating account…" : "Sign Up"}</button>
       </form>
+      <div className="or-row">or</div>
+      <button className="google-btn" disabled={googleLoading} onClick={() => { setGoogleLoading(true); window.location.href = "/api/auth/google"; }}>
+        <GoogleIcon />
+        {googleLoading ? "Connecting to Google…" : "Sign up with Google"}
+      </button>
       <p className="signup-row">Already have an account? <Link className="link" style={{ fontSize: 14 }} href="/login">Log in</Link></p>
     </AuthShell>
   );

@@ -69,7 +69,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
           <span><Icon name="clock" size={17} /> Smart Scheduling</span>
           <span><Icon name="users" size={17} /> Better Together</span>
         </div>
-        <p className="copyright">© 2024 Planorama. All rights reserved.</p>
+        <p className="copyright">© 2026 Planorama. All rights reserved.</p>
       </footer>
     </div>
   );

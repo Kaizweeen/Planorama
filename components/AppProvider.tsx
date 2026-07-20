@@ -4,11 +4,23 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useState,
 } from "react";
 import { api } from "@/lib/api";
+import { dueLabel, isToday } from "@/lib/dates";
 import type { Task, Group, Notification, Meeting, User } from "@/lib/types";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
 interface Toast { id: number; msg: string; }
+
+export interface MeetingInput {
+  group_id: number | null;
+  title: string;
+  date_label: string;
+  time_label: string;
+  avail_label: string;
+  y: number; m: number; d: number;
+  notes: string;
+  members: string[]; // member display names
+}
 
 interface Ctx {
   user: User;
@@ -18,11 +30,13 @@ interface Ctx {
   meetings: Meeting[];
   loading: boolean;
   unreadCount: number;
-  addTask: (title: string, due: string) => Promise<void>;
+  addTask: (title: string, dueDate: string | null, groupId: number | null) => Promise<void>;
   toggleTask: (t: Task) => Promise<void>;
   deleteTask: (id: number) => Promise<void>;
-  addGroup: (name: string, description: string, memberKeys: string[]) => Promise<void>;
-  deleteGroup: (id: number) => Promise<void>;
+  createGroup: (name: string, description: string, dates: string[]) => Promise<Group>;
+  joinGroup: (code: string, dates: string[]) => Promise<Group>;
+  updateAvailability: (groupId: number, dates: string[]) => Promise<void>;
+  leaveGroup: (g: Group) => Promise<void>;
   scheduleMeeting: (data: MeetingInput) => Promise<void>;
   markNotifRead: (id: number) => Promise<void>;
   markAllRead: () => Promise<void>;
@@ -33,15 +47,10 @@ interface Ctx {
   setSidebarOpen: (v: boolean) => void;
 }
 
-export interface MeetingInput {
-  group_id: number | null;
-  title: string;
-  date_label: string;
-  time_label: string;
-  avail_label: string;
-  y: number; m: number; d: number;
-  notes: string;
-  members: string[];
+// Server returns tasks without display labels; derive them from due_date so
+// "Today"/"Tomorrow" reflect the viewer's own clock.
+function decorate(t: Omit<Task, "due_label" | "is_today"> & { due_date: string | null }): Task {
+  return { ...t, due_label: dueLabel(t.due_date), is_today: isToday(t.due_date) };
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -78,7 +87,7 @@ export default function AppProvider({
           api<Meeting[]>("/api/meetings"),
         ]);
         if (!active) return;
-        setTasks(t); setGroups(g); setNotifications(n); setMeetings(m);
+        setTasks(t.map(decorate)); setGroups(g); setNotifications(n); setMeetings(m);
       } catch {
         /* surfaced by empty state */
       } finally {
@@ -98,14 +107,18 @@ export default function AppProvider({
     try { setNotifications(await api<Notification[]>("/api/notifications")); } catch { /* ignore */ }
   }, []);
 
-  const addTask = useCallback(async (title: string, due: string) => {
-    const t = await api<Task>("/api/tasks", "POST", { title, due_label: due });
+  const upsertGroup = useCallback((g: Group) => {
+    setGroups((p) => (p.some((x) => x.id === g.id) ? p.map((x) => (x.id === g.id ? g : x)) : [...p, g]));
+  }, []);
+
+  const addTask = useCallback(async (title: string, dueDate: string | null, groupId: number | null) => {
+    const t = decorate(await api<Task>("/api/tasks", "POST", { title, due_date: dueDate, group_id: groupId }));
     setTasks((p) => [t, ...p]);
     toast("Task added ✓");
   }, [toast]);
 
   const toggleTask = useCallback(async (t: Task) => {
-    const u = await api<Task>(`/api/tasks/${t.id}`, "PATCH", { completed: !t.completed });
+    const u = decorate(await api<Task>(`/api/tasks/${t.id}`, "PATCH", { completed: !t.completed }));
     setTasks((p) => p.map((x) => (x.id === t.id ? u : x)));
     toast(u.completed ? "Task completed — nice work! ✓" : "Task reopened");
   }, [toast]);
@@ -116,24 +129,42 @@ export default function AppProvider({
     toast("Task deleted");
   }, [toast]);
 
-  const addGroup = useCallback(async (name: string, description: string, memberKeys: string[]) => {
-    const g = await api<Group>("/api/groups", "POST", { name, description, member_keys: memberKeys });
-    setGroups((p) => [...p, g]);
+  const createGroup = useCallback(async (name: string, description: string, dates: string[]) => {
+    const g = await api<Group>("/api/groups", "POST", { name, description, available_dates: dates });
+    upsertGroup(g);
     await refreshNotifs();
     toast(`Group “${name}” created 🎉`);
-  }, [toast, refreshNotifs]);
+    return g;
+  }, [toast, refreshNotifs, upsertGroup]);
 
-  const deleteGroup = useCallback(async (id: number) => {
-    await api(`/api/groups/${id}`, "DELETE");
-    setGroups((p) => p.filter((g) => g.id !== id));
-    toast("Group deleted");
+  const joinGroup = useCallback(async (code: string, dates: string[]) => {
+    const g = await api<Group>("/api/groups/join", "POST", { code, available_dates: dates });
+    upsertGroup(g);
+    await refreshNotifs();
+    toast(`Joined “${g.name}” 🎉`);
+    return g;
+  }, [toast, refreshNotifs, upsertGroup]);
+
+  const updateAvailability = useCallback(async (groupId: number, dates: string[]) => {
+    const g = await api<Group>(`/api/groups/${groupId}`, "PATCH", { available_dates: dates });
+    upsertGroup(g);
+    toast("Availability saved ✓");
+  }, [toast, upsertGroup]);
+
+  const leaveGroup = useCallback(async (g: Group) => {
+    const res = await api<{ ok: boolean; left: boolean }>(`/api/groups/${g.id}`, "DELETE");
+    setGroups((p) => p.filter((x) => x.id !== g.id));
+    // Drop that group's tasks/meetings from view too.
+    setTasks((p) => p.filter((t) => t.group_id !== g.id));
+    setMeetings((p) => p.filter((m) => m.group_id !== g.id));
+    toast(res.left ? `Left “${g.name}”` : `Group “${g.name}” deleted`);
   }, [toast]);
 
   const scheduleMeeting = useCallback(async (data: MeetingInput) => {
     const m = await api<Meeting>("/api/meetings", "POST", data);
     setMeetings((p) => [m, ...p]);
     await refreshNotifs();
-    toast(`Meeting scheduled! Invites sent to ${data.members.length} members ✉️`);
+    toast(`Meeting scheduled for ${data.date_label} ✓`);
   }, [toast, refreshNotifs]);
 
   const markNotifRead = useCallback(async (id: number) => {
@@ -162,8 +193,8 @@ export default function AppProvider({
 
   const value: Ctx = {
     user, tasks, groups, notifications, meetings, loading, unreadCount,
-    addTask, toggleTask, deleteTask, addGroup, deleteGroup, scheduleMeeting,
-    markNotifRead, markAllRead, saveProfile, saveSetting, toast,
+    addTask, toggleTask, deleteTask, createGroup, joinGroup, updateAvailability, leaveGroup,
+    scheduleMeeting, markNotifRead, markAllRead, saveProfile, saveSetting, toast,
     sidebarOpen, setSidebarOpen,
   };
 

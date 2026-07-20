@@ -464,3 +464,45 @@ table.matrix{border-collapse:separate;border-spacing:10px 12px;margin-left:-10px
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+/* =================================================================
+   AVAILABILITY PICKER / JOIN CODES / TASK BADGES (production build)
+================================================================= */
+.avmonth{margin-top:2px}
+.avmonth .mini-cal td{padding:2px 0}
+.mini-day.av{position:relative;width:34px;height:34px;font-weight:600;border:1px solid transparent;background:#F5F3FA}
+.mini-day.av:hover:not(.disabled):not(.sel){background:var(--primary-soft)}
+.mini-day.av.out{background:transparent;color:#C9CDD6}
+.mini-day.av.disabled{background:transparent;color:var(--text-3);opacity:.5;cursor:not-allowed}
+.mini-day.av.sel{background:var(--primary);color:#fff;border-color:var(--primary)}
+.mini-day.av.heat-1:not(.sel){background:var(--green-soft);color:#14532D}
+.mini-day.av.heat-2:not(.sel){background:#A7E3BC;color:#14532D}
+.mini-day.av.heat-3:not(.sel){background:var(--green);color:#fff}
+.mini-day .cnt{position:absolute;top:-5px;right:-5px;background:var(--primary-mid);color:#fff;font-size:9px;font-weight:700;min-width:15px;height:15px;border-radius:8px;display:grid;place-items:center;padding:0 3px;border:1.5px solid #fff}
+.mini-day.av.sel .cnt{background:#fff;color:var(--primary)}
+.mini-day.has-ev::after{content:"";position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--primary-mid)}
+.mini-day.today.has-ev::after{background:#fff}
+.mini-day{position:relative}
+.avhint{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.avhint .k{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--text-2);font-weight:600}
+.avhint .sw{width:14px;height:14px;border-radius:5px;display:inline-block}
+
+.code-box{display:flex;align-items:center;gap:10px;background:var(--primary-softer);border:1px dashed var(--primary-border);border-radius:11px;padding:9px 12px}
+.code-box .lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-2)}
+.code-box .code{font-family:var(--font-poppins),'Poppins',sans-serif;font-weight:700;font-size:19px;letter-spacing:.16em;color:var(--primary-strong);line-height:1.1}
+.code-box .copy{margin-left:auto;padding:7px;border-radius:8px;color:var(--primary-mid)}
+.code-box .copy:hover{background:var(--primary-soft)}
+.gbest{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-2);font-weight:600}
+.gbest svg{color:var(--amber);flex-shrink:0}
+.gbest .hot{color:var(--green-deep)}
+
+.tbadge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary-strong);white-space:nowrap;vertical-align:middle}
+.tbadge.grp{margin-left:8px}
+
+.best-chips{display:flex;gap:10px;flex-wrap:wrap;margin:2px 0}
+.best-chip{border:1px solid var(--primary-border);background:var(--primary-softer);border-radius:10px;padding:9px 13px;font-weight:600;font-size:13px;text-align:left;color:var(--text)}
+.best-chip:hover{border-color:var(--primary-mid)}
+.best-chip.sel{background:var(--primary);color:#fff;border-color:var(--primary)}
+.best-chip .c{display:block;font-size:11.5px;color:var(--text-2);font-weight:600;margin-top:2px}
+.best-chip.sel .c{color:#EDE7FB}
+.chip.done .ct{text-decoration:line-through;opacity:.75}

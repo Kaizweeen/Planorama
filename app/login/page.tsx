@@ -1,10 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AuthShell from "@/components/AuthShell";
 import { Icon, GoogleIcon } from "@/components/ui";
+
+const OAUTH_ERRORS: Record<string, string> = {
+  google_unconfigured: "Google sign-in isn't set up yet. Use your email and password, or add Google credentials (see DEPLOY.md).",
+  google_failed: "Google sign-in didn't complete. Please try again.",
+};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,6 +21,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [sent, setSent] = useState(false);
+
+  // Surface ?error=... from the Google OAuth redirect.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code && OAUTH_ERRORS[code]) setError(OAUTH_ERRORS[code]);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -88,11 +99,7 @@ export default function LoginPage() {
         <button type="submit" className="btn btn-primary login-btn" disabled={loading}>{loading ? "Signing in…" : "Log In"}</button>
       </form>
       <div className="or-row">or</div>
-      <button className="google-btn" disabled={googleLoading} onClick={() => {
-        setGoogleLoading(true);
-        // Demo: Google OAuth isn't configured; guide to email sign-in.
-        setTimeout(() => { setGoogleLoading(false); setError("Google sign-in isn't set up in this demo — use email and password."); }, 700);
-      }}>
+      <button className="google-btn" disabled={googleLoading} onClick={() => { setGoogleLoading(true); window.location.href = "/api/auth/google"; }}>
         <GoogleIcon />
         {googleLoading ? "Connecting to Google…" : "Continue with Google"}
       </button>

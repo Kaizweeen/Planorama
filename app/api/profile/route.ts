@@ -3,7 +3,8 @@ import { query } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import type { User } from "@/lib/types";
 
-const SELECT = "id, full_name, email, course, week_start, notif_email, notif_push";
+const SELECT =
+  "id, full_name, email, avatar_url, (password IS NOT NULL) AS has_password, course, week_start, notif_email, notif_push";
 
 export async function PATCH(req: Request) {
   const uid = await getSession();

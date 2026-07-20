@@ -29,7 +29,8 @@ export default function TasksPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim() || busy) return;
+    if (busy) return;
+    if (!name.trim()) { toast("Type a task name first."); return; }
     setBusy(true);
     const groupId = target === "personal" ? null : Number(target);
     try {

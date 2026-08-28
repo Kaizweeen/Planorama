@@ -1,5 +1,5 @@
 -- Planorama web schema. Namespaced under its own `planorama` schema so it can
--- coexist with any other project in the same Supabase database.
+-- coexist with any other project in the same Neon database.
 --
 -- Safe to run multiple times, and safe to run as an UPGRADE over the original
 -- (mockup-era) schema: every table is created IF NOT EXISTS with its final

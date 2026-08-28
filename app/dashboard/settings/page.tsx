@@ -84,7 +84,7 @@ export default function SettingsPage() {
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Account</span></div>
           <p style={{ color: "var(--text-2)", fontSize: 13, marginBottom: 16 }}>
-            Your tasks, groups, meetings, and notifications are saved to your account in Supabase and sync across devices.
+            Your tasks, groups, meetings, and notifications are saved to your account in Neon and sync across devices.
           </p>
           <button className="btn btn-ghost btn-sm" onClick={logout}>Log out</button>
         </div>

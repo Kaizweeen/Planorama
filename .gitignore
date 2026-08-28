@@ -20,6 +20,10 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+
+# neon (workspace link written by `neon link` / `neon checkout`)
+.neon
 
 # vercel
 .vercel

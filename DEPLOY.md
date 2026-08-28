@@ -4,9 +4,11 @@
 signed-cookie session (`jose`). Auth is email/password **and** "Sign in with
 Google" (OpenID Connect). New accounts start blank.
 
-Planorama uses exactly one Neon service — Postgres. That is what
-[`neon.ts`](neon.ts) declares, so `neon deploy` and `neon env pull` stay scoped
-to it (Neon Auth and the Data API are off; the app brings its own auth).
+Planorama uses exactly one Neon service — Postgres — and queries it from its own
+route handlers, bringing its own auth. It does not use Neon Auth or the Data
+API, so [`neon.ts`](neon.ts) does not declare them; if the project has them
+enabled for something else, that file leaves them alone. Run the read-only
+`neon config plan` before `neon deploy` to see the diff first.
 
 ## 1. Connect the project
 

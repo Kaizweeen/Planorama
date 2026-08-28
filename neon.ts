@@ -2,18 +2,21 @@ import { defineConfig } from "@neon/config/v1";
 
 // Which Neon services Planorama's branches should have.
 //
-// Planorama uses exactly one: **Lakebase Postgres**. Auth is the app's own
-// (email/password + Google OIDC, signed cookie via `jose`, see lib/session.ts),
-// so Neon Auth stays off; the app talks to the database from its own route
-// handlers rather than over the Data API, and it has no buckets, no Neon
-// Functions, and makes no AI Gateway calls.
+// The app uses exactly one: **Lakebase Postgres**, queried from its own route
+// handlers (lib/db.ts). Auth is the app's own — email/password + Google OIDC on
+// a signed cookie, see lib/session.ts — so it does not use Neon Auth, and it
+// does not read from the Data API, any bucket, a Neon Function, or the AI
+// Gateway.
+//
+// `auth` and `dataApi` are deliberately NOT declared here. This project has the
+// Data API enabled, and listing it as `false` would make this file assert it
+// should be off — a claim `neon deploy` could act on. Omitting them leaves
+// those services alone. Run `neon config plan` (read-only) before `neon deploy`
+// and check the diff touches nothing you meant to keep.
 //
 // `neon deploy` reconciles a branch against this file, and `neon env pull`
-// (run for you by `neon link` / `neon checkout`) then pulls only these vars.
+// (run for you by `neon link` / `neon checkout`) then pulls the branch's vars.
 export default defineConfig({
-  auth: false,
-  dataApi: false,
-
   branch: (branch) => {
     // Never re-tune a branch that already exists, or the default branch.
     if (branch.exists || branch.isDefault) return {};

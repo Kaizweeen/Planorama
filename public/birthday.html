@@ -76,6 +76,19 @@ const WORDS = {
      fraction of full, from 0 to 1.                                   */
   musicLabel  : "play music",
   musicVolume : 0.55,
+
+  /* Where the music comes in, in seconds. 117 is 1:57, the first long
+     chorus. Other strong entries in this track, if you'd rather:
+        124  (2:04) a little further into the same chorus
+        244  (4:04) the next big section
+        282  (4:42) the loudest moment, straight after the silence
+     It loops back to this point rather than to the very start.       */
+  musicStart  : 117,
+
+  /* With the music playing, the letter arrives a sentence at a time,
+     this many seconds apart. With the music off it is simply all
+     there, so it can always be read.                                 */
+  revealPace  : 3.2,
 };
 </script>
 
@@ -298,6 +311,16 @@ body{
   letter-spacing:.16em;
   color:var(--gold);
   margin:6px 0 0;
+}
+
+/* the letter arrives a sentence at a time while the music plays; with no
+   music the lines are simply present, so the letter is never unreadable */
+.letter .line{transition:opacity .9s ease,transform .9s ease}
+.letter.cinema .line{opacity:0;transform:translateY(9px)}
+.letter.cinema .line.lit{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .letter .line{transition:opacity .4s ease}
+  .letter.cinema .line{transform:none}
 }
 
 /* ═══ moments ══════════════════════════════════════════════════════════ */
@@ -548,7 +571,7 @@ body{
 
 <!-- preload="metadata" reads only the header, so a missing or undecodable
      track reports itself before she ever taps the control -->
-<audio id="score" src="/birthday-assets/score.m4a" loop preload="metadata"></audio>
+<audio id="score" src="/birthday-assets/score.m4a" preload="metadata"></audio>
 
 <button class="sound" id="sound" type="button" data-on="false" data-touched="false" aria-pressed="false">
   <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -598,11 +621,20 @@ body{
 
   var body = document.getElementById("letterBody");
   var paras = Array.isArray(W.letter) ? W.letter : (txt(W.letter) ? [txt(W.letter)] : []);
+  var letterLines = [];
   paras.forEach(function(para){
     var t = txt(para);
     if (!t) return;
     var p = document.createElement("p");
-    p.textContent = t;
+    /* split on sentence ends so each can arrive on its own; the spans are
+       inline, so the paragraph still wraps and reads as one block */
+    (t.match(/[^.!?]+[.!?]*\s*/g) || [t]).forEach(function(sentence){
+      var span = document.createElement("span");
+      span.className = "line";
+      span.textContent = sentence;
+      p.appendChild(span);
+      letterLines.push(span);
+    });
     body.appendChild(p);
   });
 
@@ -849,6 +881,7 @@ body{
              ? W.musicVolume : 0.55;
   var DUCK = FULL * 0.22;
   var idleLabel = txt(W.musicLabel) || "play music";
+  var START = (typeof W.musicStart === "number" && W.musicStart >= 0) ? W.musicStart : 0;
   var fadeTimer = null, ducked = false, wanted = false;
 
   soundLabel.textContent = idleLabel;
@@ -875,10 +908,22 @@ body{
 
   function remember(v){ try { localStorage.setItem("bday-sound", v); } catch (e) {} }
 
+  function seekToStart(){
+    try {
+      if (isFinite(audio.duration) && START < audio.duration) audio.currentTime = START;
+      else if (START > 0) audio.currentTime = 0;
+    } catch (e) {}
+  }
+
   function startMusic(){
     wanted = true;
     audio.volume = 0;
     setUI(true);
+    /* come in on the chorus, not the very top of the track */
+    if (audio.currentTime < START || audio.currentTime === 0) {
+      if (audio.readyState >= 1) seekToStart();
+      else audio.addEventListener("loadedmetadata", seekToStart, { once: true });
+    }
     var pr = audio.play();
     if (pr && typeof pr.catch === "function"){
       pr.catch(function(){
@@ -886,10 +931,12 @@ body{
         wanted = false;
         setUI(false);
         soundLabel.textContent = idleLabel;
+        litAll();
       });
     }
     fadeTo(ducked ? DUCK : FULL, 2400);
     remember("on");
+    maybeCinema();
   }
 
   function stopMusic(){
@@ -897,6 +944,7 @@ body{
     setUI(false);
     fadeTo(0, 700);
     remember("off");
+    litAll();          /* never leave the letter half-written */
   }
 
   soundBtn.addEventListener("click", function(){
@@ -908,6 +956,57 @@ body{
   document.addEventListener("videosound", function(e){
     ducked = !!(e.detail && e.detail.audible);
     if (wanted) fadeTo(ducked ? DUCK : FULL, ducked ? 500 : 900);
+  });
+
+  /* loop back to the chorus rather than to the beginning */
+  audio.addEventListener("ended", function(){
+    if (!wanted) return;
+    seekToStart();
+    var pr = audio.play();
+    if (pr && typeof pr.catch === "function") pr.catch(function(){});
+  });
+
+  /* ── the letter, arriving with the music ──────────────────────────
+     While the music plays the sentences come in one at a time, paced by
+     the audio clock so pausing the music pauses the letter too. With no
+     music they are simply all there. */
+  var letterEl = document.getElementById("letterBody");
+  var tablet = document.querySelector(".tablet");
+  var PACE = (typeof W.revealPace === "number" && W.revealPace > 0) ? W.revealPace : 3.2;
+  var cinema = false, anchor = 0, letterInView = false;
+
+  function litAll(){
+    letterEl.classList.remove("cinema");
+    letterLines.forEach(function(l){ l.classList.add("lit"); });
+    cinema = false;
+  }
+
+  function maybeCinema(){
+    if (cinema || !wanted || !letterInView) return;
+    if (letterLines.every(function(l){ return l.classList.contains("lit"); })) return;
+    /* if she has already read past it, don't blank it out behind her */
+    if (tablet.getBoundingClientRect().bottom < 0) return;
+    cinema = true;
+    anchor = audio.currentTime;
+    letterEl.classList.add("cinema");
+    if (letterLines[0]) letterLines[0].classList.add("lit");
+  }
+
+  if ("IntersectionObserver" in window){
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ letterInView = e.isIntersecting; maybeCinema(); });
+    }, { threshold: 0.15 }).observe(tablet);
+  } else {
+    letterInView = true;
+  }
+
+  audio.addEventListener("timeupdate", function(){
+    if (!cinema) return;
+    if (audio.currentTime < anchor) anchor = audio.currentTime;   /* looped */
+    var elapsed = audio.currentTime - anchor;
+    var upto = Math.floor(elapsed / PACE) + 1;
+    for (var i = 0; i < letterLines.length && i < upto; i++) letterLines[i].classList.add("lit");
+    if (upto >= letterLines.length) cinema = false;
   });
 
   /* no track, or a codec this browser can't decode: retire the control

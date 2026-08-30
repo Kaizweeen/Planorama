@@ -85,6 +85,12 @@ const WORDS = {
      It loops back to this point rather than to the very start.       */
   musicStart  : 117,
 
+  /* The opening card. No browser will play sound on page load, so the
+     first tap is what starts everything; this makes that tap the way in
+     rather than a chore. Leave enterLabel as "" to skip the card.     */
+  enterLabel  : "tap to begin",
+  enterNote   : "best with sound on",
+
   /* With the music playing, the letter arrives a sentence at a time,
      this many seconds apart. With the music off it is simply all
      there, so it can always be read.                                 */
@@ -403,12 +409,66 @@ body{
 }
 .listen:hover,.listen:focus-visible{border-color:var(--gold-lit);background:rgba(201,150,63,.12)}
 
+/* ═══ the way in ═══════════════════════════════════════════════════════
+   Sound cannot start on its own, so the page opens on a card and the
+   first tap begins both the music and the voyage at once. */
+.gate{
+  position:fixed;inset:0;z-index:70;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(20px,3.4vw,32px);
+  text-align:center;
+  padding:clamp(24px,6vw,48px);
+  background:linear-gradient(180deg,rgba(4,8,16,.9),rgba(2,4,10,.97));
+  border:0;width:100%;
+  font:inherit;color:inherit;
+  cursor:pointer;
+  transition:opacity .9s ease,visibility .9s ease;
+}
+.gate[hidden]{display:none!important}
+.gate.away{opacity:0;visibility:hidden;pointer-events:none}
+.gate-title{
+  font-family:var(--f-display);
+  font-weight:700;
+  font-size:clamp(1.5rem,5.4vw,2.6rem);
+  line-height:1.16;
+  margin:0;max-width:15ch;
+  color:var(--foam);
+  text-wrap:balance;
+}
+.gate-title .glow{display:block;color:var(--gold-lit)}
+.gate-ring{
+  width:clamp(74px,17vw,96px);height:clamp(74px,17vw,96px);
+  border-radius:50%;
+  border:1px solid var(--gold);
+  display:grid;place-items:center;
+  color:var(--gold-lit);
+  box-shadow:0 0 44px -8px rgba(201,150,63,.4);
+  animation:pulse 3s ease-in-out infinite;
+}
+.gate-ring svg{width:26px;height:26px}
+@keyframes pulse{0%,100%{box-shadow:0 0 40px -12px rgba(201,150,63,.34)}50%{box-shadow:0 0 56px -4px rgba(201,150,63,.58)}}
+.gate-note{
+  font-family:var(--f-display);
+  font-size:clamp(9.5px,1.6vw,11px);
+  letter-spacing:.3em;text-transform:uppercase;
+  color:var(--foam-faint);margin:0;
+}
+@media (prefers-reduced-motion:reduce){
+  .gate{transition:opacity .25s ease,visibility .25s ease}
+  .gate-ring{animation:none}
+}
+
 /* ═══ reveal ═══════════════════════════════════════════════════════════ */
 .rise{
   opacity:0;transform:translateY(34px);
   transition:opacity 1.05s cubic-bezier(.2,.85,.3,1),transform 1.05s cubic-bezier(.2,.85,.3,1);
 }
 .rise.in{opacity:1;transform:none}
+
+/* while the card is up the hero waits, so its entrance plays once she
+   has tapped rather than unseen behind the overlay */
+body.gated{overflow:hidden}
+body.gated .hero .rise{opacity:0;transform:translateY(30px);transition:none}
 
 /* ═══ lightbox ═════════════════════════════════════════════════════════ */
 .lightbox{
@@ -571,6 +631,15 @@ body{
 
 <!-- preload="metadata" reads only the header, so a missing or undecodable
      track reports itself before she ever taps the control -->
+<button class="gate" id="gate" type="button" hidden>
+  <div class="rule" aria-hidden="true"><span></span><i></i><span></span></div>
+  <p class="gate-title" id="gateTitle"></p>
+  <span class="gate-ring" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+  </span>
+  <p class="gate-note" id="gateNote"></p>
+</button>
+
 <audio id="score" src="/birthday-assets/score.m4a" preload="metadata"></audio>
 
 <button class="sound" id="sound" type="button" data-on="false" data-touched="false" aria-pressed="false">
@@ -1008,6 +1077,69 @@ body{
     for (var i = 0; i < letterLines.length && i < upto; i++) letterLines[i].classList.add("lit");
     if (upto >= letterLines.length) cinema = false;
   });
+
+  /* ── the way in ──────────────────────────────────────────────────
+     Sound cannot begin on its own, so the page opens on a card and her
+     first tap starts the music and the voyage together. Any key or tap
+     counts, not just the card itself. */
+  var gate = document.getElementById("gate");
+  var gateLabel = txt(W.enterLabel);
+  var muteWanted = false;
+  try { muteWanted = localStorage.getItem("bday-sound") === "off"; } catch (e) {}
+
+  if (gateLabel){
+    var gt = document.getElementById("gateTitle");
+    var t2 = txt(W.coverTitle) || "Happy Birthday";
+    var bits = t2.split(/\s+/);
+    if (bits.length > 1){
+      var tail = bits.pop();
+      gt.textContent = bits.join(" ") + " ";
+      var sp = document.createElement("span");
+      sp.className = "glow"; sp.textContent = tail;
+      gt.appendChild(sp);
+    } else { gt.textContent = t2; }
+
+    document.getElementById("gateNote").textContent =
+      txt(W.enterNote) ? gateLabel + " \u00b7 " + txt(W.enterNote) : gateLabel;
+    gate.setAttribute("aria-label", gateLabel);
+    gate.hidden = false;
+    document.body.classList.add("gated");
+    try { gate.focus({ preventScroll: true }); } catch (e) { gate.focus(); }
+
+    var opened = false;
+    function openPage(){
+      if (opened) return;
+      opened = true;
+
+      if (!muteWanted) startMusic();
+
+      /* let the hero arrive now, in sequence */
+      var heroRisers = Array.prototype.slice.call(document.querySelectorAll(".hero .rise"));
+      heroRisers.forEach(function(el, i){
+        el.style.transitionDelay = (i * 0.16) + "s";
+        el.classList.add("in");
+      });
+      document.body.classList.remove("gated");
+      setTimeout(function(){
+        heroRisers.forEach(function(el){ el.style.transitionDelay = ""; });
+      }, 1800);
+
+      gate.classList.add("away");
+      setTimeout(function(){ gate.hidden = true; }, 1000);
+
+      document.removeEventListener("keydown", onFirstKey, true);
+      document.removeEventListener("pointerdown", onFirstPoint, true);
+    }
+    function onFirstKey(e){
+      if (e.key === "Tab" || e.key === "Shift" || e.key === "Escape") return;
+      openPage();
+    }
+    function onFirstPoint(){ openPage(); }
+
+    gate.addEventListener("click", openPage);
+    document.addEventListener("keydown", onFirstKey, true);
+    document.addEventListener("pointerdown", onFirstPoint, true);
+  }
 
   /* no track, or a codec this browser can't decode: retire the control
      rather than leave a button that does nothing */

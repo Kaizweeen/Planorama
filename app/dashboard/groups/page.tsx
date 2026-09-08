@@ -81,7 +81,7 @@ export default function GroupsPage() {
                 <div className="gdesc">{g.description || "Study group"}</div>
               </div>
 
-              <span className="pav-stack">{g.members.map((m) => <Pav key={m.user_id} name={m.name} size="sm" />)}</span>
+              <span className="pav-stack">{g.members.map((m) => <Pav key={m.user_id} name={m.name} src={m.avatar_url} size="sm" />)}</span>
               <div className="gmeta">
                 <Icon name="users" size={14} /> {g.members.length} member{g.members.length === 1 ? "" : "s"}
               </div>
@@ -105,7 +105,7 @@ export default function GroupsPage() {
                 <div className="gmembers">
                   {g.members.map((m) => (
                     <span className="gmember" key={m.user_id}>
-                      <Pav name={m.name} size="sm" />{m.name}
+                      <Pav name={m.name} src={m.avatar_url} size="sm" />{m.name}
                       {m.is_owner && <span className="you">· owner</span>}
                       {m.is_self && <span className="you">(You)</span>}
                     </span>

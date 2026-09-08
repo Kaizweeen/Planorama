@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useApp } from "./AppProvider";
-import { Icon, initials } from "./ui";
-import { api } from "@/lib/api";
+import AccountMenu from "./AccountMenu";
+import { Icon, Pav } from "./ui";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: "home", exact: true },
@@ -19,21 +19,16 @@ const NAV = [
 export default function Sidebar() {
   const { user, unreadCount, sidebarOpen, setSidebarOpen } = useApp();
   const pathname = usePathname();
-  const router = useRouter();
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const h = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
     document.addEventListener("click", h);
-    return () => document.removeEventListener("click", h);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("click", h); document.removeEventListener("keydown", esc); };
   }, []);
-
-  async function logout() {
-    await api("/api/auth/logout", "POST");
-    router.push("/login");
-    router.refresh();
-  }
 
   const isActive = (href: string, exact?: boolean) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(href + "/");
@@ -81,23 +76,16 @@ export default function Sidebar() {
       </div>
 
       <div className="side-profile">
-        <span className="pav" data-init={initials(user.full_name)} aria-hidden="true" />
-        <span>
+        <Pav name={user.full_name} src={user.avatar_url} decorative />
+        <span className="sp-id">
           <div className="nm">{user.full_name}</div>
           <Link className="link" href="/dashboard/settings" onClick={() => setSidebarOpen(false)}>View Profile</Link>
         </span>
         <span className="menu-anchor" ref={menuRef}>
-          <button className="kebab" aria-label="Profile options" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+          <button className="kebab" aria-label="Profile options" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
             <Icon name="kebab" size={16} />
           </button>
-          {menu && (
-            <div className="menu" role="menu" style={{ bottom: "100%", top: "auto", marginBottom: 8 }}>
-              <Link href="/dashboard/settings" role="menuitem" onClick={() => { setMenu(false); setSidebarOpen(false); }}><Icon name="user" size={15} />View Profile</Link>
-              <Link href="/dashboard/settings" role="menuitem" onClick={() => { setMenu(false); setSidebarOpen(false); }}><Icon name="gear" size={15} />Settings</Link>
-              <div className="sep" />
-              <button className="danger" role="menuitem" onClick={logout}><Icon name="logout" size={15} />Log out</button>
-            </div>
-          )}
+          {menu && <AccountMenu up onClose={() => { setMenu(false); setSidebarOpen(false); }} />}
         </span>
       </div>
     </aside>

@@ -58,8 +58,11 @@ a{color:inherit;text-decoration:none}
 .pav{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;flex-shrink:0;
   background:linear-gradient(135deg,#A78BFA,#6D28D9);color:#fff;font-weight:700;font-size:12px;overflow:hidden}
 .pav::before{content:attr(data-init)}
+/* The photo sits over the initials, so initials show while it loads / if it fails. */
+.pav>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
 .pav.sm{width:28px;height:28px;font-size:10px}
 .pav.lg{width:44px;height:44px;font-size:14px}
+.pav.xl{width:96px;height:96px;font-size:30px}
 .pav-stack{display:flex}
 .pav-stack .pav{border:2px solid #fff;margin-left:-9px}
 .pav-stack .pav:first-child{margin-left:0}
@@ -131,14 +134,15 @@ main.app-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .side-illus-card{margin-top:auto;background:var(--primary-softer);border:1px solid var(--primary-border);border-radius:14px;padding:16px 14px 0;text-align:center}
 .side-illus-card p{font-weight:600;color:#3E3358;font-size:13.5px;line-height:1.45;margin-bottom:8px}
 .side-profile{display:flex;align-items:center;gap:10px;padding:14px 6px 0;margin-top:14px;border-top:1px solid var(--border)}
-.side-profile .nm{font-weight:600;font-size:13.5px;line-height:1.2}
+.side-profile .sp-id{min-width:0;flex:1}
+.side-profile .nm{font-weight:600;font-size:13.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .side-profile .kebab{margin-left:auto;color:var(--text-3);padding:5px;border-radius:7px}
 .side-profile .kebab:hover{background:#F5F3FA;color:var(--text)}
 
 .topbar{display:flex;align-items:center;gap:16px;padding:14px 30px;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50}
 .hamburger{display:none;padding:8px;border-radius:8px;color:var(--text-2)}
 .hamburger:hover{background:#F5F3FA}
-.search-wrap{position:relative;flex:1;max-width:420px}
+.search-wrap{position:relative;flex:1;min-width:0;max-width:420px}
 .search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:11px;padding:10px 14px;color:var(--text-3);transition:border-color .15s,box-shadow .15s}
 .search:focus-within{border-color:var(--primary-mid);box-shadow:0 0 0 3px var(--primary-soft)}
 .search input{border:none;outline:none;background:transparent;flex:1;color:var(--text);min-width:0}
@@ -155,18 +159,45 @@ main.app-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .bell-btn{position:relative;padding:8px;border-radius:10px;color:#4B4358}
 .bell-btn:hover{background:#F5F3FA}
 .bell-badge{position:absolute;top:1px;right:1px;background:var(--primary-mid);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
-.topbar-user{display:flex;align-items:center;gap:10px;font-weight:600;padding:4px 6px;border-radius:10px}
-.topbar-user:hover{background:#F5F3FA}
-.topbar-user svg{color:var(--text-3)}
+.topbar-user{display:flex;align-items:center;gap:10px;font-weight:600;padding:4px 12px 4px 4px;border-radius:99px;border:1px solid transparent;transition:background .14s,border-color .14s}
+.topbar-user:hover{background:#F5F3FA;border-color:var(--border)}
+.topbar-user.on{background:var(--primary-soft);border-color:var(--primary-border);color:var(--primary-strong)}
+.topbar-user svg{color:var(--text-3);transition:transform .18s,color .14s}
+.topbar-user.on svg{color:var(--primary-mid);transform:rotate(180deg)}
+.tb-av{width:34px;height:34px}
 
+/* ---------- account menu (topbar avatar + sidebar kebab) ---------- */
 .menu-anchor{position:relative}
-.menu{position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 18px 44px -12px rgba(26,21,35,.25);z-index:95;min-width:190px;padding:6px}
-.menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border-radius:8px;font-weight:500;font-size:13.5px}
-.menu button:hover{background:var(--primary-softer)}
-.menu button svg{color:var(--text-2)}
-.menu .sep{border-top:1px solid var(--border);margin:5px 4px}
-.menu .danger{color:var(--red-deep)}
-.menu .danger svg{color:var(--red-deep)}
+.menu{position:absolute;top:calc(100% + 10px);right:0;width:min(276px,calc(100vw - 24px));background:#fff;
+  border:1px solid var(--border);border-radius:16px;padding:8px;z-index:95;transform-origin:top right;
+  box-shadow:0 26px 60px -22px rgba(26,21,35,.45),0 2px 8px rgba(26,21,35,.05);animation:menuIn .16s ease}
+/* the sidebar's menu opens upward, and stays inside the 250px rail */
+.menu.up{top:auto;bottom:calc(100% + 10px);right:-10px;width:min(230px,calc(100vw - 24px));transform-origin:bottom right;animation:menuUp .16s ease}
+@keyframes menuIn{from{opacity:0;transform:translateY(-7px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes menuUp{from{opacity:0;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+
+.menu-head{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;
+  background:var(--primary-softer);border:1px solid var(--primary-border);transition:background .14s}
+.menu-head:hover{background:var(--primary-soft)}
+.mh-id{display:grid;gap:2px;min-width:0}
+.mh-id .nm{font-weight:700;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh-id .em{font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.menu-list{display:flex;flex-direction:column;gap:2px;padding-top:6px}
+.menu-list a,.menu-list button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  padding:8px 9px;border-radius:11px;font-size:13.5px;color:var(--text);transition:background .13s}
+.menu-list a:hover,.menu-list button:hover{background:var(--primary-softer)}
+.mi-ic{width:31px;height:31px;border-radius:10px;background:var(--primary-soft);color:var(--primary-mid);
+  display:grid;place-items:center;flex-shrink:0;transition:background .13s,color .13s}
+.menu-list a:hover .mi-ic,.menu-list button:hover .mi-ic{background:var(--primary);color:#fff}
+.mi-tx{display:grid;min-width:0}
+.mi-tx .l{font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-tx .n{font-size:11px;color:var(--text-2);line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu .sep{border-top:1px solid var(--border);margin:6px 4px}
+.menu-list .danger .l{color:var(--red-deep)}
+.menu-list .danger .mi-ic{background:var(--red-soft);color:var(--red-deep)}
+.menu-list .danger:hover{background:#FEF4F4}
+.menu-list .danger:hover .mi-ic{background:var(--red);color:#fff}
 
 .screen{display:block;padding:26px 30px 46px;animation:fadeUp .25s ease}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -286,7 +317,24 @@ main.app-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .f-input{width:100%;border:1px solid var(--border);border-radius:11px;padding:12px 15px;outline:none;transition:border-color .15s,box-shadow .15s;font-size:14.5px;background:#fff;color:var(--text)}
 .f-input:focus{border-color:var(--primary-mid);box-shadow:0 0 0 3px var(--primary-soft)}
 select.f-input{width:auto;padding:9px 12px}
-.set-profile-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.set-profile-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+
+/* ---------- profile photo picker ---------- */
+.avatar-edit{display:flex;align-items:center;gap:18px;flex-wrap:wrap;width:100%}
+.avatar-drop{position:relative;border-radius:50%;flex-shrink:0;line-height:0;display:block}
+.avatar-drop .pav{box-shadow:0 12px 26px -14px rgba(109,40,217,.9)}
+.avatar-veil{position:absolute;inset:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;background:rgba(26,21,35,.55);color:#fff;font-size:11px;font-weight:700;line-height:1.2;opacity:0;transition:opacity .16s}
+.avatar-drop:hover .avatar-veil,.avatar-drop:focus-visible .avatar-veil,.avatar-drop.over .avatar-veil,.avatar-drop:disabled .avatar-veil{opacity:1}
+.avatar-drop.over{outline:2px dashed var(--primary-mid);outline-offset:4px}
+.avatar-drop:disabled{cursor:default}
+.avatar-side{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.avatar-name{font-weight:700;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar-sub{color:var(--text-2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar-btns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.avatar-hint{font-size:11.5px;color:var(--text-3);line-height:1.45}
+.avatar-hint.err{color:var(--red-deep);font-weight:600}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* =================================================================
    CREATE / ANALYSIS / CONFIRM

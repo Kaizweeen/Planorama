@@ -41,6 +41,7 @@ interface Ctx {
   markNotifRead: (id: number) => Promise<void>;
   markAllRead: () => Promise<void>;
   saveProfile: (fields: Partial<Pick<User, "full_name" | "email" | "course">>) => Promise<void>;
+  saveAvatar: (dataUrl: string | null) => Promise<void>;
   saveSetting: (fields: Partial<Pick<User, "week_start" | "notif_email" | "notif_push">>) => Promise<void>;
   toast: (msg: string) => void;
   sidebarOpen: boolean;
@@ -184,6 +185,13 @@ export default function AppProvider({
     toast("Profile saved ✓");
   }, [toast]);
 
+  // `null` clears the photo and falls back to the initials avatar.
+  const saveAvatar = useCallback(async (dataUrl: string | null) => {
+    const u = await api<User>("/api/profile", "PATCH", { avatar_url: dataUrl });
+    setUser(u);
+    toast(dataUrl ? "Profile photo updated ✓" : "Profile photo removed");
+  }, [toast]);
+
   const saveSetting = useCallback(async (fields: Partial<User>) => {
     const u = await api<User>("/api/profile", "PATCH", fields);
     setUser(u);
@@ -194,7 +202,7 @@ export default function AppProvider({
   const value: Ctx = {
     user, tasks, groups, notifications, meetings, loading, unreadCount,
     addTask, toggleTask, deleteTask, createGroup, joinGroup, updateAvailability, leaveGroup,
-    scheduleMeeting, markNotifRead, markAllRead, saveProfile, saveSetting, toast,
+    scheduleMeeting, markNotifRead, markAllRead, saveProfile, saveAvatar, saveSetting, toast,
     sidebarOpen, setSidebarOpen,
   };
 

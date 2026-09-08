@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS planorama.users (
     email       VARCHAR(160) UNIQUE NOT NULL,
     password    TEXT,
     google_sub  VARCHAR(48),          -- Google account id ("sub"); null for password users
-    avatar_url  TEXT,                 -- Google profile photo, if any
+    avatar_url  TEXT,                 -- profile photo: an uploaded data URL, or a Google photo URL
     course      VARCHAR(160) NOT NULL DEFAULT '',
     week_start  SMALLINT NOT NULL DEFAULT 0,   -- 0 = Sunday, 1 = Monday
     notif_email BOOLEAN NOT NULL DEFAULT true,

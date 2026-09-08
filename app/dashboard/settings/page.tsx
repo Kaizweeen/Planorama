@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/components/AppProvider";
-import { initials } from "@/components/ui";
+import AvatarPicker from "@/components/AvatarPicker";
 import { api } from "@/lib/api";
 
 export default function SettingsPage() {
@@ -42,11 +42,7 @@ export default function SettingsPage() {
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Profile</span></div>
           <div className="set-profile-head">
-            <span className="pav lg" data-init={initials(name || user.full_name)} aria-hidden="true" />
-            <div>
-              <div style={{ fontWeight: 700 }}>{name || user.full_name}</div>
-              <div style={{ color: "var(--text-2)", fontSize: 12.5 }}>{course}</div>
-            </div>
+            <AvatarPicker name={name} sub={course} />
           </div>
           <form onSubmit={submit}>
             <label className="f-label" htmlFor="setName">Full name</label>

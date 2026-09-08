@@ -5,7 +5,7 @@ type IconName =
   | "chevron-down" | "chevron-left" | "chevron-right" | "plus" | "arrow-left"
   | "mail" | "lock" | "lock-check" | "eye" | "user" | "star" | "clock" | "flag"
   | "video" | "book" | "chat" | "spark" | "alert" | "check" | "trash" | "kebab"
-  | "x" | "dash" | "tilde" | "logout" | "shield" | "sun";
+  | "x" | "dash" | "tilde" | "logout" | "shield" | "sun" | "camera" | "upload";
 
 const P: Record<IconName, React.ReactNode> = {
   calendar: <><rect x="3" y="4" width="18" height="18" rx="3" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
@@ -41,6 +41,8 @@ const P: Record<IconName, React.ReactNode> = {
   tilde: <path d="M4 12c2.5-3 5.5-3 8 0s5.5 3 8 0" />,
   logout: <><path d="M9 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3" /><path d="m16 17 5-5-5-5M21 12H9" /></>,
   shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></>,
+  camera: <><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3l1.7-3h6.6L17 7h3a2 2 0 0 1 2 2z" /><circle cx="12" cy="13.5" r="3.6" /></>,
+  upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="M12 3v13M7 8l5-5 5 5" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1" /></>,
 };
 
@@ -80,18 +82,34 @@ export function initials(name: string): string {
   return name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 }
 
-// Placeholder avatar: gradient circle with initials (no external images — CSP-safe).
+// Avatar: the person's photo when they have one, otherwise a gradient circle
+// with their initials. The initials sit underneath, so they show while the
+// image loads and if it ever fails.
 export function Pav({
   name,
+  src,
   size = "",
   title,
+  className = "",
+  decorative = false,
 }: {
   name: string;
-  size?: "sm" | "lg" | "";
+  src?: string | null;
+  size?: "sm" | "lg" | "xl" | "";
   title?: string;
+  className?: string;
+  decorative?: boolean; // the name is already shown next to it
 }) {
   return (
-    <span className={`pav ${size}`} data-init={initials(name)} title={title ?? name} />
+    <span
+      className={`pav ${size} ${className}`.trim()}
+      data-init={initials(name)}
+      title={decorative ? undefined : title ?? name}
+      aria-hidden={decorative || undefined}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src ? <img src={src} alt="" /> : null}
+    </span>
   );
 }
 

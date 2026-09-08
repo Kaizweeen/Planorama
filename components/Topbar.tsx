@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "./AppProvider";
-import { Icon, initials } from "./ui";
-import { api } from "@/lib/api";
+import AccountMenu from "./AccountMenu";
+import { Icon, Pav } from "./ui";
 
 type Result = { t: string; s: string; group: string; icon: "calendar" | "check-square" | "users" | "chevron-right"; href: string };
 
@@ -23,8 +23,10 @@ export default function Topbar() {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) setOpen(false);
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false);
     };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); setMenu(false); } };
     document.addEventListener("click", h);
-    return () => document.removeEventListener("click", h);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("click", h); document.removeEventListener("keydown", esc); };
   }, []);
 
   const index = useMemo<Result[]>(() => {
@@ -47,12 +49,6 @@ export default function Topbar() {
     if (!r) return;
     setQ(""); setOpen(false);
     router.push(r.href);
-  }
-
-  async function logout() {
-    await api("/api/auth/logout", "POST");
-    router.push("/login");
-    router.refresh();
   }
 
   let lastGroup = "";
@@ -104,19 +100,16 @@ export default function Topbar() {
           {unreadCount > 0 && <span className="bell-badge" aria-hidden="true">{unreadCount}</span>}
         </Link>
         <span className="menu-anchor" ref={menuRef}>
-          <button className="topbar-user" aria-label="Account menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-            <span className="pav" style={{ width: 34, height: 34 }} data-init={initials(user.full_name)} aria-hidden="true" />
+          <button
+            className={`topbar-user ${menu ? "on" : ""}`.trim()}
+            aria-label="Account menu" aria-haspopup="menu" aria-expanded={menu}
+            onClick={() => setMenu((m) => !m)}
+          >
+            <Pav name={user.full_name} src={user.avatar_url} className="tb-av" decorative />
             <span className="hi">Hi, {first}!</span>
             <Icon name="chevron-down" size={15} strokeWidth={2.4} />
           </button>
-          {menu && (
-            <div className="menu" role="menu">
-              <Link href="/dashboard/settings" role="menuitem" onClick={() => setMenu(false)}><Icon name="user" size={15} />View Profile</Link>
-              <Link href="/dashboard/settings" role="menuitem" onClick={() => setMenu(false)}><Icon name="gear" size={15} />Settings</Link>
-              <div className="sep" />
-              <button className="danger" role="menuitem" onClick={logout}><Icon name="logout" size={15} />Log out</button>
-            </div>
-          )}
+          {menu && <AccountMenu onClose={() => setMenu(false)} />}
         </span>
       </div>
     </header>

@@ -29,6 +29,11 @@ Google sign-in. See [DEPLOY.md](DEPLOY.md) for the schema + Google + Vercel step
 
 - **Auth** — register / log in / log out with email+password or Google. New
   accounts start **blank**.
+- **Profile photo** — upload your own picture from Settings (drag one onto the
+  avatar or click it). It's centre-cropped and downscaled to 256×256 in the
+  browser, then stored in `users.avatar_url`, so it needs no object storage and
+  shows up in the topbar, sidebar, account menu, and group member lists.
+  Removing it falls back to your initials.
 - **Groups** — create a group and get a shareable **join code**; others join
   with that code and become real members. Each member taps the dates they're
   free; Planorama highlights where the group **overlaps most**.
@@ -52,8 +57,8 @@ app/
     groups/  groups/join/  groups/[id]/   # create, join-by-code, availability, leave/delete
     tasks/  meetings/  notifications/  profile/
   dashboard/                   # app shell (layout) + screens
-lib/                           # db, session, getUser, google, groups, code, dates, types
-components/                    # AppProvider, Sidebar, Topbar, ui, AuthShell, MiniMonth
+lib/                           # db, session, getUser, google, groups, code, dates, avatar, types
+components/                    # AppProvider, Sidebar, Topbar, AccountMenu, AvatarPicker, ui, AuthShell, MiniMonth
 schema.sql                     # Supabase schema (planorama.*) — safe to re-run / migrate
 reference/planorama-mockup.html  # the original single-file mockup
 ```

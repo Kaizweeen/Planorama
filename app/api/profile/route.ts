@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getSession } from "@/lib/session";
+import { isStorableAvatar } from "@/lib/avatar";
 import type { User } from "@/lib/types";
 
 const SELECT =
@@ -18,6 +19,12 @@ export async function PATCH(req: Request) {
   if ("full_name" in body && String(body.full_name).trim()) add("full_name", String(body.full_name).trim());
   if ("email" in body) add("email", String(body.email).trim().toLowerCase());
   if ("course" in body) add("course", String(body.course).trim());
+  if ("avatar_url" in body) {
+    const v = body.avatar_url;
+    if (v === null || v === "") add("avatar_url", null);
+    else if (typeof v === "string" && isStorableAvatar(v)) add("avatar_url", v);
+    else return NextResponse.json({ error: "That photo couldn't be saved." }, { status: 400 });
+  }
   if ("week_start" in body) add("week_start", Number(body.week_start) === 1 ? 1 : 0);
   if ("notif_email" in body) add("notif_email", !!body.notif_email);
   if ("notif_push" in body) add("notif_push", !!body.notif_push);
